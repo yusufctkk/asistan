@@ -1,5 +1,5 @@
 // Corthon çekirdek: veri, tarih, oyunlaştırma kuralları
-export const VERSION = '2.3.0';
+export const VERSION = '2.4.0';
 const KEY = 'corthon_v2';
 
 // ---------- yardımcılar ----------
@@ -234,7 +234,11 @@ export function occurs(t, D) {
   if (r.t === 'weekdays') return w >= 1 && w <= 5;
   return (r.days || []).includes(w);
 }
-export const isDone = (t, D) => !!S.done[D]?.[t.id];
+// Tek seferlik iş hangi gün bitirildiyse her gün görünümünde "bitti" sayılır (iki kez puan alınmasın)
+export const doneDay = (t, D) => (t.repeat?.t === 'once' && t.doneAt) ? t.doneAt : D;
+export const isDone = (t, D) => !!S.done[doneDay(t, D)]?.[t.id];
+// Yalnızca bugün ve dün işaretlenebilir (unutulan tik için dün; daha eskisi puan toplamaya açık kapı olur)
+export const canMark = D => D <= today() && D >= addDays(today(), -1);
 export const isSkipped = (t, D) => !!S.skip[D]?.[t.id];
 export const timeOf = (t, D) => S.later[D]?.[t.id] || t.time || '';
 export const overdueFrom = (t, D) => (t.repeat?.t === 'once' && t.repeat.date < D) ? t.repeat.date : null;
@@ -270,7 +274,7 @@ export function addXp(x, D = today()) {
 
 // Görevi tamamla → ödül hesabı
 export function completeTask(t, D) {
-  if (isDone(t, D)) return null;
+  if (isDone(t, D) || !canMark(D)) return null;
   const now = Date.now();
   const isToday = D === today();
   // seri çarpanı: 25 dakika içinde art arda tamamlananlar
@@ -278,18 +282,20 @@ export function completeTask(t, D) {
   S.combo.ts = now;
   const combo = isToday ? S.combo.n : 1;
   const mult = Math.min(2, 1 + 0.25 * (combo - 1));
-  const crit = Math.random() < 0.12;
+  // şans ×2 iş ve güne göre sabit: geri alıp tekrar işaretlemek sonucu değiştirmez
+  const crit = seeded('crit' + D + t.id)() < 0.12;
   let xp = Math.round(baseXp(t) * mult * (crit ? 2 : 1));
   const coins = Math.max(1, Math.round(xp / 5));
-  (S.done[D] ||= {})[t.id] = { ts: now, xp, c: coins };
+  const h = new Date().getHours();
+  const early = isToday && h >= 4 && h < 10, night = isToday && (h >= 22 || h < 4);
+  (S.done[D] ||= {})[t.id] = { ts: now, xp, c: coins, ...(early ? { early: 1 } : {}), ...(night ? { night: 1 } : {}) };
   if (S.skip[D]) delete S.skip[D][t.id];
   if (t.repeat?.t === 'once') t.doneAt = D;
   const r = dayRec(D);
   r.tasks++; S.tot.tasks++;
   if (t.star) r.star++;
-  const h = new Date().getHours();
-  if (isToday && h >= 4 && h < 10) r.early++;
-  if (isToday && (h >= 22 || h < 4)) r.night++;
+  if (early) r.early++;
+  if (night) r.night++;
   r.comboMax = Math.max(r.comboMax, combo);
   S.coins += coins;
   const lvUp = addXp(xp, D);
@@ -301,6 +307,7 @@ export function completeTask(t, D) {
   return { xp, coins, combo, crit, lvUp, streak: st, perfect, mult };
 }
 export function uncompleteTask(t, D) {
+  D = doneDay(t, D);
   const rec = S.done[D]?.[t.id];
   if (!rec) return;
   delete S.done[D][t.id];
@@ -309,16 +316,27 @@ export function uncompleteTask(t, D) {
   r.tasks = Math.max(0, r.tasks - 1);
   S.tot.tasks = Math.max(0, S.tot.tasks - 1);
   if (t.star) r.star = Math.max(0, r.star - 1);
-  S.coins = Math.max(0, S.coins - (rec.c || 0));
+  if (D === today() && rec.early) r.early = Math.max(0, r.early - 1);
+  if (D === today() && rec.night) r.night = Math.max(0, r.night - 1);
+  S.coins -= rec.c || 0; // harcanmış kıvılcım varsa bakiye eksiye düşebilir (bedava ödül olmasın)
   addXp(-rec.xp, D);
   S.combo.n = Math.max(0, S.combo.n - 1);
+  revokeQuests(D);
   save();
 }
+// geri alınan iş yüzünden artık tamamlanmamış sayılan günlük hedefin ödülü de geri alınır
+function revokeQuests(D) {
+  const rec = S.quests[D]; if (!rec) return;
+  for (const q of questsFor(D)) {
+    if (q.claimed && !q.ok) { delete rec.claimed[q.id]; S.coins -= q.c; addXp(-q.xp, D); S.tot.quests = Math.max(0, S.tot.quests - 1); }
+  }
+}
 export function toggleStep(t, stepId, D) {
+  if (!canMark(D)) return { on: stepDone(t, stepId, D) };
   const m = (S.stepsDone[D] ||= {});
   const arr = (m[t.id] ||= []);
   const i = arr.indexOf(stepId);
-  if (i >= 0) { arr.splice(i, 1); dayRec(D).steps = Math.max(0, dayRec(D).steps - 1); addXp(-3, D); save(); return { on: false }; }
+  if (i >= 0) { arr.splice(i, 1); dayRec(D).steps = Math.max(0, dayRec(D).steps - 1); S.tot.steps = Math.max(0, S.tot.steps - 1); addXp(-3, D); revokeQuests(D); save(); return { on: false }; }
   arr.push(stepId); dayRec(D).steps++; S.tot.steps++;
   const lvUp = addXp(3, D);
   if (D === today()) touchStreak(D);
@@ -473,7 +491,9 @@ export function checkBadges() {
 export function parseQuick(txt) {
   let s = ' ' + txt.trim() + ' ';
   const out = { time: '', date: today(), rep: null, star: false };
-  const tm = s.match(/\s(\d{1,2})[:.](\d{2})\s/) || s.match(/\ssaat\s(\d{1,2})(?:[:.](\d{2}))?\s/i);
+  // "18:30" her zaman saat; "18.30" yalnızca arkasından para/birim gelmiyorsa ("Fatura 12.50 TL" saat değil)
+  const tm = s.match(/\ssaat\s(\d{1,2})(?:[:.](\d{2}))?\s/i) || s.match(/\s(\d{1,2}):(\d{2})\s/)
+    || s.match(/\s(\d{1,2})\.(\d{2})\s(?!(?:tl|₺|lira|kuruş|euro|€|dolar|\$|kg|gr|g|lt|l|ml|km|m|cm|adet|tane|%)(?:\s|$))/i);
   if (tm) { const h = +tm[1], m = +(tm[2] || 0); if (h < 24 && m < 60) { out.time = pad(h) + ':' + pad(m); s = s.replace(tm[0], ' '); } }
   if (/\syarın\s/i.test(s)) { out.date = addDays(today(), 1); s = s.replace(/\syarın\s/i, ' '); }
   if (/\sher\sgün\s/i.test(s)) { out.rep = { t: 'daily' }; s = s.replace(/\sher\sgün\s/i, ' '); }

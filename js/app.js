@@ -24,6 +24,7 @@ export function render() {
   ui.keepScroll = false;
   if (ui.tab === 'plan') { const s = $('#dstrip .on'); s && s.scrollIntoView({ inline: 'center', block: 'nearest' }); }
   N.updateBadge();
+  if (S.profile.onboarded) setTimeout(checkLevel, 0);
 }
 const rerender = () => { ui.keepScroll = true; render(); };
 function afterChange() { C.save(); N.schedule(); rerender(); }
@@ -40,10 +41,16 @@ function showLevelUp(lv) {
 function showBadges(list) {
   for (const b of list) celebrate(`<div class="cico">${icon(b.ic, 34)}</div><div class="cl">Yeni rozet</div><h2>${b.ad}</h2><p>${b.ac}</p><div class="rew">+20 XP · +10 kıvılcım</div><button class="btn pri wide" data-a="celeOk">Harika</button>`, () => { sound('badge'); buzz([30, 30, 60]); confetti(innerWidth / 2, innerHeight / 2.4, 50, 1.1); });
 }
-function postReward(res) {
-  if (res?.lvUp) showLevelUp(res.lvUp);
+function postReward() {
   const nb = C.checkBadges();
   if (nb.length) showBadges(nb);
+  checkLevel();
+}
+// Seviye kutlaması tek yerden: yalnızca daha önce hiç ulaşılmamış seviyede ve bir kez
+function checkLevel() {
+  const lv = C.levelInfo(S.xp).lv;
+  if (S.maxLv == null) { S.maxLv = lv; C.save(); return; }
+  if (lv > S.maxLv) { S.maxLv = lv; C.save(true); showLevelUp(lv); }
 }
 
 // ---------- tamamlama ----------
@@ -51,6 +58,7 @@ const PRAISE = ['Harika.', 'Bir tane daha bitti.', 'Süpersin.', 'Akıyorsun.', 
 function doCheck(id, D, btn) {
   const t = S.tasks.find(x => x.id === id); if (!t) return;
   unlockAudio();
+  if (!C.canMark(D) && !C.isDone(t, D)) { toast('Yalnızca bugünün ve dünün işleri işaretlenebilir', { ic: 'lock' }); return; }
   if (C.isDone(t, D)) { C.uncompleteTask(t, D); sound('undo'); buzz(15); toast('Geri alındı', { ic: 'undo-2' }); afterChange(); return; }
   const qBefore = C.questsFor(D).filter(q => q.ok).length;
   const r = C.completeTask(t, D); if (!r) return;
@@ -136,7 +144,7 @@ function focusFinish(full) {
   if (full || used >= 5) { r.focusN++; S.tot.focusN++; }
   const xp = Math.max(full ? 5 : 2, used), coins = Math.max(1, Math.round(used / 5));
   S.coins += coins;
-  const lv = C.addXp(xp, D);
+  C.addXp(xp, D);
   C.touchStreak(D); C.save(true);
   const t = S.tasks.find(x => x.id === f.taskId);
   if (document.visibilityState !== 'visible') N.notify('Odak süresi bitti', `${used} dakika odaklandın. +${xp} XP kazandın.`, { tag: 'focus' });
@@ -145,8 +153,7 @@ function focusFinish(full) {
     <p>${full ? 'Dikkatin dağılmadan bitirdin. Bu bir kas, her seferinde güçleniyor.' : 'Erken bitirdin ama her dakika sayılır.'}</p><div class="rew">+${xp} XP · +${coins} kıvılcım</div>
     ${t && !C.isDone(t, D) ? `<button class="btn pri wide" data-a="celeDone" data-id="${t.id}">${icon('check', 18)} “${esc(t.title)}” bitti</button>` : ''}
     <div class="row2"><button class="btn sec" data-a="celeBreak">${icon('coffee', 16)} 5 dk mola</button><button class="btn ${t && !C.isDone(t, D) ? 'sec' : 'pri'}" data-a="celeOk">Tamam</button></div>`, () => confetti(innerWidth / 2, innerHeight / 2.6, 45, 1));
-  if (lv) showLevelUp(lv);
-  const nb = C.checkBadges(); if (nb.length) showBadges(nb);
+  postReward();
   render();
 }
 function breakStart() {
@@ -257,9 +264,8 @@ function openChest(kind) {
       setTimeout(() => {
         b.classList.remove('shake'); b.classList.add('open'); b.innerHTML = icon(res.jackpot ? 'gem' : 'party-popper', 56);
         $('#chint').hidden = true; $('#cres').hidden = false;
-        const lv = C.applyChest(res); confetti(innerWidth / 2, innerHeight / 2.6, res.jackpot ? 120 : 70, 1.2); if (res.jackpot) rain(160);
-        if (lv) showLevelUp(lv);
-        const nb = C.checkBadges(); if (nb.length) showBadges(nb);
+        C.applyChest(res); confetti(innerWidth / 2, innerHeight / 2.6, res.jackpot ? 120 : 70, 1.2); if (res.jackpot) rain(160);
+        postReward();
         render();
       }, 700);
     };
@@ -280,10 +286,10 @@ const A = {
   step: b => {
     const t = S.tasks.find(x => x.id === b.dataset.id); if (!t) return;
     const D = b.dataset.d, r = C.toggleStep(t, b.dataset.s, D);
-    if (r.on) { sound('step'); buzz(12); const rc = b.getBoundingClientRect(); floatText(rc.right - 40, rc.top + 4, '+3 XP'); if (r.lvUp) showLevelUp(r.lvUp); }
+    if (r.on) { sound('step'); buzz(12); const rc = b.getBoundingClientRect(); floatText(rc.right - 40, rc.top + 4, '+3 XP'); postReward(); }
     else sound('undo');
     if (sheetOpen()) drawSheet(); rerender();
-    if (r.all && !C.isDone(t, D) && D <= today()) setTimeout(() => doCheck(t.id, D, null), 600);
+    if (r.all && !C.isDone(t, D) && C.canMark(D)) setTimeout(() => doCheck(t.id, D, null), 600);
   },
   energy: b => {
     const D = today(), r = C.dayRec(D), v = +b.dataset.v, first = !r.energy;

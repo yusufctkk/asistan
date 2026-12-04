@@ -2,7 +2,7 @@
 import {
   S, today, addDays, diffDays, wd, trDate, GUN, GUNK, AY, esc, CATS, catOf, ENERJI, TICONS, RICONS, SABLON, TEMALAR, BADGES,
   levelInfo, unvan, UNVAN, tasksOn, isDone, isSkipped, timeOf, overdueFrom, dayProgress, baseXp, stepDone, isRecurring,
-  repeatText, streakView, questsFor, weekChest, weekStart, parseYmd, VERSION,
+  repeatText, streakView, canMark, questsFor, weekChest, weekStart, parseYmd, VERSION,
 } from './core.js';
 import { ui, icon, ring, fmtNum, isDark } from './ui.js';
 import { AMBIENT } from './fx.js';
@@ -36,7 +36,7 @@ export function vTabs() {
 export function taskCard(t, D) {
   const done = isDone(t, D), sk = isSkipped(t, D) && !done, tm = timeOf(t, D), c = catOf(t.cat);
   const steps = t.steps || [], sd = steps.filter(s => stepDone(t, s.id, D)).length;
-  const od = overdueFrom(t, D), can = D <= today(), moved = S.later[D]?.[t.id];
+  const od = overdueFrom(t, D), can = canMark(D) || isDone(t, D), moved = S.later[D]?.[t.id];
   const meta = [];
   if (tm) meta.push(`<span class="${moved ? 'mv' : ''}">${tm}</span>`);
   meta.push(`<span>${t.dur || 15} dk</span>`);
@@ -106,9 +106,9 @@ export function vBugun() {
   ${skipped.length ? `<div class="grp"><button class="grph" data-a="toggleSkip"><h4>Bugün atlananlar · ${skipped.length}</h4>${icon(ui.showSkip ? 'chevron-down' : 'chevron-right', 16)}</button>${ui.showSkip ? `<div class="list">${skipped.map(t => taskCard(t, D)).join('')}</div>` : ''}</div>` : ''}
 
   <div class="grp"><h4>Günlük hedefler</h4>
-  <button class="card qmini" data-a="tab" data-t="odul">
-    ${qs.map(q => `<div class="qrow ${q.claimed ? 'cl' : q.ok ? 'ok' : ''}">${icon(q.ic, 16)}<span class="qt">${q.ad}</span><em>${q.claimed ? icon('check', 14) : q.ok ? 'Ödülü al' : q.prog + '/' + q.g}</em></div>`).join('')}
-  </button></div>
+  <div class="card qmini">
+    ${qs.map(q => `<button class="qrow ${q.claimed ? 'cl' : q.ok ? 'ok' : ''}" ${q.id === 'en' && !q.ok ? 'data-a="nextPick"' : 'data-a="tab" data-t="odul"'}>${icon(q.ic, 16)}<span class="qt">${q.ad}</span><em>${q.claimed ? icon('check', 14) : q.ok ? 'Ödülü al' : q.id === 'en' ? 'Seç' : q.prog + '/' + q.g}</em></button>`).join('')}
+  </div></div>
 
   <button class="row-link" data-a="inbox">${icon('inbox', 20)}<div><b>Not kutusu</b><small>${S.inbox.length ? S.inbox.length + ' not bekliyor' : 'Aklına geleni buraya yaz, sonra düşün'}</small></div>${icon('chevron-right', 18)}</button>
   <div class="spacer"></div>`;
@@ -205,7 +205,7 @@ export function vOdul() {
   <div class="card list pad0">${qs.map(q => `<div class="quest ${q.claimed ? 'cl' : q.ok ? 'ok' : ''}">
     <span class="tic">${icon(q.ic, 18)}</span>
     <div class="qb"><b>${q.ad}</b><div class="bar"><i style="width:${q.prog / q.g * 100}%"></i></div><small>${q.prog}/${q.g} · ${q.xp} XP · ${q.c} kıvılcım</small></div>
-    ${q.claimed ? `<span class="qdone">${icon('check', 16)}</span>` : q.ok ? `<button class="btn sm pri" data-a="claim" data-q="${q.id}">Al</button>` : ''}
+    ${q.claimed ? `<span class="qdone">${icon('check', 16)}</span>` : q.ok ? `<button class="btn sm pri" data-a="claim" data-q="${q.id}">Al</button>` : q.id === 'en' ? `<button class="btn sm sec" data-a="nextPick">Seç</button>` : ''}
   </div>`).join('')}</div>
   ${allQ && !bonusDone ? `<button class="banner" data-a="openChest" data-k="day">${icon('gift', 22)}<div><b>Üç hedef de tamam</b><small>Bonus kutunu açmak için dokun</small></div>${icon('chevron-right', 18)}</button>` : ''}
 
@@ -309,7 +309,7 @@ export function vBen() {
 const shHead = (t, sub) => `<div class="sh-h"><div><h3 class="sh-t">${t}</h3>${sub ? `<small class="mu">${sub}</small>` : ''}</div><button class="ib" data-a="sheetClose" aria-label="Kapat">${icon('x', 20)}</button></div>`;
 
 export function shDetail(t, D) {
-  const done = isDone(t, D), c = catOf(t.cat), steps = t.steps || [], can = D <= today();
+  const done = isDone(t, D), c = catOf(t.cat), steps = t.steps || [], can = canMark(D);
   return `<div class="dt-h" style="--c:${c.renk}"><span class="tic lg">${icon(t.ic, 26)}</span><div><h3 class="sh-t">${esc(t.title)}</h3><small class="mu">${repeatText(t.repeat)}${timeOf(t, D) ? ' · ' + timeOf(t, D) : ''} · ${t.dur} dk · ${c.ad}</small></div><button class="ib" data-a="sheetClose" aria-label="Kapat">${icon('x', 20)}</button></div>
   ${t.note ? `<p class="note">${esc(t.note).replace(/\n/g, '<br>')}</p>` : ''}
   ${steps.length ? `<div class="lbl">Adımlar</div><div class="steps">${steps.map(s => `<button class="step ${stepDone(t, s.id, D) ? 'on' : ''}" data-a="step" data-id="${t.id}" data-s="${s.id}" data-d="${D}" ${can ? '' : 'disabled'}><i>${icon('check', 12)}</i><span>${esc(s.t)}</span></button>`).join('')}</div>` : ''}
