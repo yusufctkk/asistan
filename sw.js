@@ -1,68 +1,53 @@
-
-const CACHE_NAME = 'corthon-os-v3';
-const ASSETS_TO_CACHE = [
-  './',
-  'index.html',
-  'manifest.json',
-  'icon-192.png',
-  'icon-512.png',
-  'https://cdn.tailwindcss.com',
-  'https://unpkg.com/@babel/standalone/babel.min.js',
-  'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700;800&display=swap'
+// Corthon service worker: çevrimdışı çalışma + bildirim tıklamaları
+// Her yayında SURUM değişmeli; telefon böylece yeni sürümü alır.
+const SURUM = 'corthon-v2.0.0';
+const DOSYALAR = [
+  './', 'index.html', 'app.css?v=2.0.0', 'js/app.js?v=2.0.0', 'js/app.js', 'js/core.js', 'js/ui.js', 'js/views.js', 'js/fx.js', 'js/notify.js',
+  'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png', 'icons/icon.svg',
 ];
 
-self.addEventListener('install', (event) => {
-  // Force the waiting service worker to become the active service worker.
+self.addEventListener('install', e => {
   self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
-    })
-  );
+  // tek dosya eksik olsa bile kurulum bozulmasın (eski sürümdeki hata buydu)
+  e.waitUntil(caches.open(SURUM).then(c => Promise.all(DOSYALAR.map(u => c.add(new Request(u, { cache: 'reload' })).catch(err => console.warn('Önbelleğe alınamadı:', u, err))))));
 });
 
-self.addEventListener('fetch', (event) => {
-  event.respondWith(
-    caches.match(event.request).then((response) => {
-      return response || fetch(event.request);
-    })
-  );
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== SURUM) await caches.delete(k);
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('activate', (event) => {
-  // Tell the active service worker to take control of the page immediately.
-  event.waitUntil(clients.claim());
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
-  );
+// Sayfa: önce ağ (güncel kalsın), yoksa önbellek. Diğer dosyalar: önce önbellek.
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(SURUM).then(c => c.put('index.html', cp)); return r; })
+      .catch(() => caches.match('index.html').then(r => r || caches.match('./'))));
+    return;
+  }
+  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
+    if (r.ok) { const cp = r.clone(); caches.open(SURUM).then(c => c.put(req, cp)); }
+    return r;
+  })));
 });
 
-self.addEventListener('notificationclick', function(event) {
-  event.notification.close();
-  event.waitUntil(
-    clients.matchAll({
-      type: 'window',
-      includeUncontrolled: true
-    }).then(function(clientList) {
-      // Focus existing window if available
-      for (var i = 0; i < clientList.length; i++) {
-        var client = clientList[i];
-        if (client.url === '/' && 'focus' in client) {
-          return client.focus();
-        }
-      }
-      // Otherwise open new window
-      if (clients.openWindow) {
-        return clients.openWindow('./');
-      }
-    })
-  );
+// Bildirime / düğmesine tıklama
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const d = e.notification.data || {};
+  const action = e.action || (d.taskId ? 'open' : '');
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const scope = self.registration.scope;
+    const client = list.find(c => c.url.startsWith(scope));
+    if (client) {
+      if (action && d.taskId) client.postMessage({ type: 'notif-action', action, taskId: d.taskId, d: d.d });
+      return client.focus();
+    }
+    const q = action && d.taskId ? `?a=${action}&id=${encodeURIComponent(d.taskId)}&d=${d.d || ''}` : '';
+    return self.clients.openWindow(scope + q);
+  })());
 });
