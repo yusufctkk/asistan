@@ -58,7 +58,8 @@ function ensureCanvas() {
 }
 const COLS = () => {
   const st = getComputedStyle(document.documentElement);
-  return [st.getPropertyValue('--a1').trim() || '#34d399', st.getPropertyValue('--a2').trim() || '#22d3ee', '#fde047', '#f472b6', '#ffffff', '#a78bfa'];
+  const ac = st.getPropertyValue('--ac').trim() || '#E8590C';
+  return [ac, ac, '#1C7ED6', '#2F9E6E', '#F2B705', '#D6336C', '#7048E8'];
 };
 export function confetti(x, y, amount = 40, spread = 1) {
   if (S.settings.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -101,10 +102,10 @@ export function floatText(x, y, txt, cls = '') {
 // ---------- arka plan sesi (odak) ----------
 let amb = null;
 export const AMBIENT = [
-  { id: 'yok', ad: 'Sessiz', e: '🔇' },
-  { id: 'kahve', ad: 'Kahverengi gürültü', e: '🌊' },
-  { id: 'yagmur', ad: 'Yağmur', e: '🌧️' },
-  { id: 'beyaz', ad: 'Beyaz gürültü', e: '🌫️' },
+  { id: 'yok', ad: 'Sessiz', ic: 'volume-x' },
+  { id: 'kahve', ad: 'Dalga', ic: 'waves' },
+  { id: 'yagmur', ad: 'Yağmur', ic: 'cloud-rain' },
+  { id: 'beyaz', ad: 'Rüzgâr', ic: 'wind' },
 ];
 export function ambient(id) {
   stopAmbient();

@@ -47,9 +47,9 @@ function fire(item) {
   S.notifSent[item.key] = Date.now(); save();
   const lead = S.settings.lead || 0;
   const t = item.t;
-  const title = (t.emoji || '⏰') + ' ' + t.title;
+  const title = t.title;
   const body = lead ? lead + ' dakika sonra başlıyor. Hazırlanmaya başla.' : (t.steps?.length ? 'İlk adım: ' + t.steps[0].t : 'Şimdi tam zamanı. Sadece başla, gerisi gelir.');
-  notify(title, body, { tag: 't-' + t.id, data: { taskId: t.id, d: today() }, actions: [{ action: 'done', title: '✓ Bitti' }, { action: 'later', title: '⏰ 15 dk sonra' }] });
+  notify(title, body, { tag: 't-' + t.id, data: { taskId: t.id, d: today() }, actions: [{ action: 'done', title: 'Bitti' }, { action: 'later', title: '15 dk sonra' }] });
   onFire && onFire(t);
 }
 export function schedule() {
@@ -98,7 +98,7 @@ export function buildIcs() {
     const ds = start.replace(/-/g, '') + 'T' + pad(h) + pad(m) + '00';
     const endD = new Date(+start.slice(0, 4), +start.slice(5, 7) - 1, +start.slice(8, 10), h, m + (t.dur || 15));
     const de = ymd(endD).replace(/-/g, '') + 'T' + pad(endD.getHours()) + pad(endD.getMinutes()) + '00';
-    lines.push('BEGIN:VEVENT', 'UID:' + t.id + '@corthon', 'DTSTAMP:' + stamp, 'DTSTART:' + ds, 'DTEND:' + de, 'SUMMARY:' + icsEsc((t.emoji || '') + ' ' + t.title));
+    lines.push('BEGIN:VEVENT', 'UID:' + t.id + '@corthon', 'DTSTAMP:' + stamp, 'DTSTART:' + ds, 'DTEND:' + de, 'SUMMARY:' + icsEsc(t.title));
     if (t.note) lines.push('DESCRIPTION:' + icsEsc(t.note));
     if (r.t === 'daily') lines.push('RRULE:FREQ=DAILY');
     if (r.t === 'weekdays') lines.push('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');

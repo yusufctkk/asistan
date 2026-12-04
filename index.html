@@ -1,39 +1,40 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-mode="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Corthon</title>
 <meta name="description" content="Gününü küçük zaferlere çevir. Görev, alışkanlık ve odak uygulaması.">
-<meta name="theme-color" content="#07070c">
+<meta name="theme-color" content="#F6F4F0">
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Corthon">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="app.css?v=2.0.0">
+<script>
+// ilk boyamada doğru tema (beyaz-siyah yanıp sönmesin)
+try { var s = JSON.parse(localStorage.getItem('corthon_v2') || '{}').settings || {}; var m = s.mode || 'auto'; if (m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.mode = 'dark'; } catch (e) {}
+</script>
+<link rel="stylesheet" href="app.css?v=2.1.0">
 </head>
 <body>
 <div id="splash"><img src="icons/icon-192.png" alt=""></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tabg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--a1)"/><stop offset="1" stop-color="var(--a2)"/></linearGradient></defs></svg>
-<header id="top"></header>
 <main id="view"></main>
 <nav id="tabs"></nav>
-<button id="fab" aria-label="Yeni görev" hidden><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<button id="fab" aria-label="Yeni iş" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="sheetWrap"><div class="scrim"></div><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="cele" role="dialog" aria-modal="true"></div>
 <div id="onb"></div>
 <div id="toasts" aria-live="polite"></div>
 <noscript><p style="padding:24px">Corthon için JavaScript gerekli.</p></noscript>
-<script type="module" src="js/app.js?v=2.0.0"></script>
+<script type="module" src="js/app.js?v=2.1.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').then(reg => {
-      // yeni sürüm gelince sessizce güncelle
       reg.addEventListener('updatefound', () => {
         const w = reg.installing;
         w && w.addEventListener('statechange', () => { if (w.state === 'activated' && navigator.serviceWorker.controller) location.reload(); });
