@@ -18,7 +18,7 @@
 // ilk boyamada doğru tema (beyaz-siyah yanıp sönmesin)
 try { var s = JSON.parse(localStorage.getItem('corthon_v2') || '{}').settings || {}; var m = s.mode || 'auto'; if (m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.mode = 'dark'; } catch (e) {}
 </script>
-<link rel="stylesheet" href="app.css?v=2.2.0">
+<link rel="stylesheet" href="app.css?v=2.3.0">
 </head>
 <body>
 <div id="splash"><img src="icons/icon-192.png" alt=""></div>
@@ -30,7 +30,7 @@ try { var s = JSON.parse(localStorage.getItem('corthon_v2') || '{}').settings ||
 <div id="onb"></div>
 <div id="toasts" aria-live="polite"></div>
 <noscript><p style="padding:24px">Corthon için JavaScript gerekli.</p></noscript>
-<script type="module" src="js/app.js?v=2.2.0"></script>
+<script type="module" src="js/app.js?v=2.3.0"></script>
 <script>
 if ('serviceWorker' in navigator) {
   addEventListener('load', () => {

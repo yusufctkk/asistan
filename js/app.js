@@ -5,6 +5,7 @@ import { ui, icon, toast, openSheet, drawSheet, closeSheet, sheetOpen, confirmBo
 import * as V from './views.js';
 import { sound, buzz, confetti, rain, floatText, unlockAudio, ambient, stopAmbient } from './fx.js';
 import * as N from './notify.js';
+import { startTour } from './tour.js';
 
 const $ = s => document.querySelector(s);
 
@@ -211,13 +212,8 @@ function onboarding(stepOverride) {
     : `<h2>Küçük başla</h2><p>Her gün tekrar edecek 2-3 kolay alışkanlık seç. Sonra istediğin kadar ekleyebilirsin.</p>
     <div class="list ob-list">${C.SABLON.map((s, i) => `<button class="mrow ${ob.picks.has(i) ? 'sel' : ''}" data-a="obPick" data-i="${i}"><span class="tic" style="--c:${C.catOf(s.cat).renk}">${icon(s.ic, 18)}</span><div><b>${s.t}</b><small>${s.time || 'Saatsiz'}</small></div><i class="box">${icon('check', 14)}</i></button>`).join('')}</div>
     <button class="btn pri wide big" data-a="obNext">${ob.picks.size ? ob.picks.size + ' alışkanlıkla devam' : 'Boş başla'}</button>`;
-  else html = `<h2>Nasıl çalışır?</h2>
-    <div class="obrules">
-      <div>${icon('circle-check', 22)}<p><b>Bitir, kazan.</b> Her iş XP ve kıvılcım getirir. Art arda yaparsan daha çok.</p></div>
-      <div>${icon('flame', 22)}<p><b>Günde 1 iş yeter.</b> Seri böyle sürer. Kaçırırsan kalkan korur.</p></div>
-      <div>${icon('gift', 22)}<p><b>Ödülünü kendin seç.</b> Kıvılcımlarla kendine söz verdiğin şeyleri al.</p></div>
-      <div>${icon('target', 22)}<p><b>Karar veremedin mi?</b> Uygulama sana tek bir iş önerir.</p></div>
-    </div>
+  else html = `<div class="ob-ic">${icon('bell', 30)}</div><h2>Hatırlatayım mı?</h2>
+    <p>İşinin saati gelince bildirim gönderebilirim. Sonra ayarlardan değiştirebilirsin.</p>
     ${N.isIOS() && !N.isStandalone() ? `<button class="btn sec wide" data-a="install">${icon('smartphone', 16)} Ana ekrana nasıl eklenir?</button>` : N.notifSupported() && !S.settings.notif ? `<button class="btn sec wide" data-a="obNotif">${icon('bell', 16)} Hatırlatmalara izin ver</button>` : ''}
     <button class="btn pri wide big" data-a="obDone">Başlayalım</button>`;
   el.innerHTML = `<div class="ob-card">${dots}${html}${ob.step < 2 ? `<button class="obskip" data-a="obDone">Atla</button>` : ''}</div>`;
@@ -228,8 +224,15 @@ function obFinish() {
   if (!S.profile.onboarded) {
     if (!(S.profile.migrated && S.tasks.length)) for (const i of ob.picks) addTemplate(i, true);
     S.profile.onboarded = true; S.coins += 20; C.addXp(20); C.save(true); render();
-    setTimeout(() => { rain(100); sound('level'); toast('Hoş geldin. İlk hediyen: 20 XP ve 20 kıvılcım', { type: 'ok', ic: 'gift', ms: 4000 }); }, 300);
+    setTimeout(() => { rain(100); sound('level'); toast('Hoş geldin. İlk hediyen: 20 XP ve 20 kıvılcım', { type: 'ok', ic: 'gift', ms: 2200 }); }, 300);
+    setTimeout(runTour, 2000);
   } else { C.save(true); render(); }
+}
+// kısa uygulama turu (ilk açılışta ve mevcut kullanıcılara bir kez)
+function runTour() {
+  if (document.getElementById('tour') || $('#cele').classList.contains('on') || $('#onb').classList.contains('on')) return;
+  ui.tab = 'bugun'; closeSheet(); window.scrollTo(0, 0); render();
+  setTimeout(() => startTour(() => { S.profile.tour = 1; C.save(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }), 150);
 }
 function addTemplate(i, silent) {
   const s = C.SABLON[i]; if (!s) return;
@@ -388,7 +391,7 @@ const A = {
   install: () => openSheet(V.shInstall),
   installNow: async () => { const p = ui.deferredInstall; if (!p) return; p.prompt(); const r = await p.userChoice; ui.deferredInstall = null; closeSheet(); if (r.outcome === 'accepted') toast('Yüklendi', { type: 'ok', ic: 'smartphone' }); },
   backup: async () => { const r = await N.shareFile('corthon-yedek-' + today() + '.json', JSON.stringify(S), 'application/json'); if (r !== 'cancel') toast('Yedek hazır', { ic: 'download' }); },
-  tour: () => { ob.step = 2; onboarding(); },
+  tour: () => runTour(),
   reset: () => confirmBox('Her şeyi sıfırla?', 'Tüm işler, XP, rozetler ve geçmiş silinecek. Geri alınamaz. Önce yedek almanı öneririm.', 'Evet, sil', () => { C.resetAll(); location.reload(); }, true),
   // düzenleyici
   edIconOpen: () => { edSync(); ui.ed.iconOpen = !ui.ed.iconOpen; drawSheet(); },
@@ -501,6 +504,7 @@ async function boot() {
   document.body.classList.add('ready');
   setTimeout(() => $('#splash')?.remove(), 600);
   if (!S.profile.onboarded) onboarding(0);
+  else if (!S.profile.tour) setTimeout(runTour, 900);
   else { const sv = C.streakView(); if (!sv.alive && sv.lost) setTimeout(() => toast(`Tekrar hoş geldin. Önceki serin ${sv.lost} gündü. Bugün yeni bir başlangıç, tek iş yeter.`, { ic: 'sprout', ms: 5500 }), 800); }
   N.schedule();
   const qp = new URLSearchParams(location.search);

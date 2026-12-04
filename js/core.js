@@ -1,5 +1,5 @@
 // Corthon çekirdek: veri, tarih, oyunlaştırma kuralları
-export const VERSION = '2.2.0';
+export const VERSION = '2.3.0';
 const KEY = 'corthon_v2';
 
 // ---------- yardımcılar ----------

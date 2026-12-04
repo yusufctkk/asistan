@@ -396,3 +396,16 @@ html.reduce *,html.reduce *:before,html.reduce *:after{animation-duration:.01ms!
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 @media (min-width:700px){.stats{grid-template-columns:repeat(6,1fr)}}
 @media (max-width:370px){.themes{grid-template-columns:repeat(3,1fr)}.ph h1{font-size:23px}.chip-s{padding:0 8px}}
+
+/* uygulama turu */
+#tour{position:fixed;inset:0;z-index:88;cursor:pointer}
+#tour.out{opacity:0;transition:opacity .2s}
+.tspot{position:fixed;border-radius:14px;box-shadow:0 0 0 2px var(--ac),0 0 0 9999px rgba(12,10,8,.64);transition:left .3s cubic-bezier(.2,.8,.3,1),top .3s cubic-bezier(.2,.8,.3,1),width .3s,height .3s;pointer-events:none}
+.tcard{position:fixed;left:16px;right:16px;margin:0 auto;max-width:380px;background:var(--sf);color:var(--tx);border-radius:18px;padding:14px 16px 12px;box-shadow:0 14px 40px rgba(0,0,0,.3);cursor:default}
+.tcard.in{animation:tin .28s cubic-bezier(.2,1.2,.4,1)}
+.tcard b{display:block;font-size:17px;margin:8px 0 4px}
+.tcard p{margin:0 0 12px;color:var(--mu);font-size:14.5px;line-height:1.45}
+.tdots{display:flex;gap:4px}.tdots i{height:4px;flex:1;border-radius:4px;background:var(--sf2)}.tdots i.on,.tdots i.gec{background:var(--ac)}.tdots i.gec{opacity:.45}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.trow>div{display:flex;gap:6px}
+.tskip{color:var(--mu);font-size:14px;padding:6px 2px}
