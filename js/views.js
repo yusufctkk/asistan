@@ -4,7 +4,7 @@ import {
   levelInfo, unvan, UNVAN, tasksOn, isDone, isSkipped, timeOf, overdueFrom, dayProgress, baseXp, stepDone, isRecurring,
   repeatText, streakView, questsFor, weekChest, weekStart, parseYmd, VERSION,
 } from './core.js';
-import { ui, icon, ring, fmtNum } from './ui.js';
+import { ui, icon, ring, fmtNum, isDark } from './ui.js';
 import { AMBIENT } from './fx.js';
 import { notifSupported, isStandalone, isIOS } from './notify.js';
 
@@ -18,6 +18,7 @@ function head(title, sub, back) {
     ${back ? `<button class="ib back" data-a="back" aria-label="Geri">${icon('chevron-left', 22)}</button>` : ''}
     <div class="ph-t">${sub ? `<small>${sub}</small>` : ''}<h1>${title}</h1></div>
     ${back ? '' : `<div class="ph-r">
+      <button class="ib mode" data-a="modeToggle" aria-label="${isDark() ? 'Açık temaya geç' : 'Koyu temaya geç'}">${icon(isDark() ? 'sun' : 'moon', 19)}</button>
       <button class="chip-s ${sv.alive && !sv.risk ? 'hot' : ''}" data-a="streakInfo" aria-label="Seri">${icon('flame', 16)}<b>${sv.cur}</b></button>
       <button class="chip-s" data-a="tab" data-t="odul" aria-label="Kıvılcım">${icon('coins', 16)}<b>${fmtNum(S.coins)}</b></button>
       <button class="av" data-a="tab" data-t="ben" aria-label="Profil">${init}</button>
@@ -287,7 +288,7 @@ export function vBen() {
     ${srow('calendar-plus', 'Telefon takvimine ekle', 'Uygulama kapalıyken de kesin hatırlatır', '<button class="btn sm sec" data-a="ics">Aktar</button>')}
   </div>
   <div class="card set">
-    ${srow('sun', 'Görünüm', '', `<div class="miniseg">${[['auto', 'Otomatik'], ['light', 'Açık'], ['dark', 'Koyu']].map(([v, a]) => `<button class="${(st.mode || 'auto') === v ? 'on' : ''}" data-a="mode" data-v="${v}">${a}</button>`).join('')}</div>`)}
+    ${srow('moon', 'Tema', 'Açık ya da koyu', `<div class="miniseg">${[['light', 'Açık'], ['dark', 'Koyu'], ['auto', 'Otomatik']].map(([v, a]) => `<button class="${(st.mode || 'auto') === v ? 'on' : ''}" data-a="mode" data-v="${v}">${a}</button>`).join('')}</div>`)}
     ${srow('volume-2', 'Sesler', '', sw('sound', st.sound))}
     ${srow('vibrate', 'Titreşim', 'Android', sw('haptics', st.haptics))}
     ${srow('eye-off', 'Sade animasyon', 'Konfeti ve hareketleri azaltır', sw('reduce', st.reduce))}

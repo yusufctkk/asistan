@@ -1,7 +1,7 @@
 // Corthon ana uygulama: çizim, olaylar, eylemler
 import * as C from './core.js';
 import { S, today, addDays, esc, uid } from './core.js';
-import { ui, icon, toast, openSheet, drawSheet, closeSheet, sheetOpen, confirmBox, celebrate, celeNext, applyTheme, fmtNum } from './ui.js';
+import { ui, icon, toast, openSheet, drawSheet, closeSheet, sheetOpen, confirmBox, celebrate, celeNext, applyTheme, fmtNum, isDark } from './ui.js';
 import * as V from './views.js';
 import { sound, buzz, confetti, rain, floatText, unlockAudio, ambient, stopAmbient } from './fx.js';
 import * as N from './notify.js';
@@ -369,6 +369,7 @@ const A = {
   focusAdd: () => { const f = S.focus; if (!f) return; f.dur += 5; if (f.paused) f.left += 5 * 60e3; else f.endAt += 5 * 60e3; C.save(true); toast('+5 dakika', { ic: 'timer' }); rerender(); },
   focusStop: () => confirmBox('Odağı bitir?', 'Şu ana kadarki süre yine sayılacak.', 'Bitir', () => focusFinish(false)),
   mode: b => { S.settings.mode = b.dataset.v; applyTheme(); afterChange(); },
+  modeToggle: () => { S.settings.mode = isDark() ? 'light' : 'dark'; applyTheme(); sound('tap'); afterChange(); toast(S.settings.mode === 'dark' ? 'Koyu tema' : 'Açık tema', { ic: S.settings.mode === 'dark' ? 'moon' : 'sun', ms: 1400 }); },
   set: b => {
     const k = b.dataset.k;
     if (k === 'notif') {

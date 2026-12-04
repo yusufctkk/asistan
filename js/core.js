@@ -1,5 +1,5 @@
 // Corthon çekirdek: veri, tarih, oyunlaştırma kuralları
-export const VERSION = '2.1.0';
+export const VERSION = '2.2.0';
 const KEY = 'corthon_v2';
 
 // ---------- yardımcılar ----------
@@ -82,6 +82,7 @@ export const unvan = lv => { let u = UNVAN[0]; for (const x of UNVAN) if (lv >= 
 
 // tek, düz vurgu rengi (renk geçişi yok)
 export const TEMALAR = [
+  { id: 'zumrut', ad: 'Zümrüt', a1: '#10B981', on: '#04231A', fiyat: 0 },
   { id: 'mandalina', ad: 'Mandalina', a1: '#E8590C', fiyat: 0 },
   { id: 'okyanus', ad: 'Okyanus', a1: '#1C7ED6', fiyat: 0 },
   { id: 'orman', ad: 'Orman', a1: '#2B8A3E', fiyat: 0 },
@@ -118,9 +119,9 @@ function fresh() {
       { id: 'r4', ic: 'cake-slice', t: 'Bir tatlı', cost: 50 },
     ],
     redeemed: [],    // {id,t,ic,cost,ts}
-    themes: ['mandalina', 'okyanus', 'orman'],
+    themes: ['zumrut', 'mandalina', 'okyanus', 'orman'],
     focus: null,     // {taskId,endAt,dur,paused,left,mode}
-    settings: { sound: true, haptics: true, notif: false, lead: 0, dayStart: 4, theme: 'mandalina', mode: 'auto', ambient: 'yok', reduce: false },
+    settings: { sound: true, haptics: true, notif: false, lead: 0, dayStart: 4, theme: 'zumrut', mode: 'auto', ambient: 'yok', reduce: false },
     notifSent: {},
   };
 }
@@ -137,7 +138,8 @@ export function load() {
       for (const t of S.tasks) if (!t.ic) t.ic = EMAP[t.emoji] || guessIcon(t.title);
       for (const r of S.rewards) if (!r.ic) r.ic = EMAP[r.e] || 'gift';
       for (const r of S.redeemed) if (!r.ic) r.ic = EMAP[r.e] || 'gift';
-      if (!TEMALAR.some(x => x.id === S.settings.theme)) S.settings.theme = 'mandalina';
+      // 2.2: varsayılan renk yeniden zümrüt yeşili (kullanıcı isteği)
+      if (!S.settings.r22) { if (!TEMALAR.some(x => x.id === S.settings.theme) || S.settings.theme === 'mandalina') S.settings.theme = 'zumrut'; S.settings.r22 = 1; }
       for (const id of f.themes) if (!S.themes.includes(id)) S.themes.push(id);
       return S;
     }

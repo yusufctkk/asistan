@@ -1,8 +1,8 @@
 // Corthon service worker: çevrimdışı çalışma + bildirim tıklamaları
 // Her yayında SURUM değişmeli; telefon böylece yeni sürümü alır.
-const SURUM = 'corthon-v2.1.0';
+const SURUM = 'corthon-v2.2.0';
 const DOSYALAR = [
-  './', 'index.html', 'app.css?v=2.1.0', 'js/app.js?v=2.1.0', 'js/app.js', 'js/icons.js', 'js/core.js', 'js/ui.js', 'js/views.js', 'js/fx.js', 'js/notify.js',
+  './', 'index.html', 'app.css?v=2.2.0', 'js/app.js?v=2.2.0', 'js/app.js', 'js/icons.js', 'js/core.js', 'js/ui.js', 'js/views.js', 'js/fx.js', 'js/notify.js',
   'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png', 'icons/icon.svg',
 ];
 

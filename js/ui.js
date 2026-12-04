@@ -12,6 +12,7 @@ export function applyTheme() {
   const t = TEMALAR.find(x => x.id === S.settings.theme) || TEMALAR[0];
   const de = document.documentElement;
   de.style.setProperty('--ac', t.a1);
+  de.style.setProperty('--on', t.on || '#fff');
   de.dataset.mode = isDark() ? 'dark' : 'light';
   de.classList.toggle('reduce', !!S.settings.reduce);
   const meta = document.querySelector('meta[name=theme-color]');
